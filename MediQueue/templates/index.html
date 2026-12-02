@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}MediQueue Dashboard{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+
+    <div>
+        <h2>Hospital Dashboard</h2>
+        <p>Monitor hospitals, patients and available resources.</p>
+    </div>
+
+    <a href="{{ url_for('index') }}" class="refresh-btn">
+        Refresh Dashboard
+    </a>
+
+</section>
+
+
+{% if error %}
+
+    <div class="alert error">
+        {{ error }}. Make sure the Coordinator is running.
+    </div>
+
+{% endif %}
+
+
+<!-- GLOBAL STATISTICS -->
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <p>Hospitals</p>
+        <h2>{{ hospitals|length }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <p>Waiting Patients</p>
+        <h2>{{ total_waiting }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <p>In Consultation</p>
+        <h2>{{ total_consultation }}</h2>
+    </div>
+
+    <div class="stat-card">
+        <p>Completed</p>
+        <h2>{{ total_completed }}</h2>
+    </div>
+
+</section>
+
+
+<!-- PATIENT REGISTRATION -->
+
+<section class="panel">
+
+    <div class="panel-heading">
+        <h2>Register a Patient</h2>
+        <p>Enter patient information to register them automatically.</p>
+    </div>
+
+    <form action="{{ url_for('register_patient') }}"
+          method="POST"
+          class="registration-form">
+
+        <div class="form-group">
+            <label>Patient ID</label>
+            <input type="text"
+                   name="patient_id"
+                   placeholder="Example: P501"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <input type="text"
+                   name="name"
+                   placeholder="Patient name"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Age</label>
+            <input type="number"
+                   name="age"
+                   min="1"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Priority</label>
+
+            <select name="priority" required>
+                <option value="">Select priority</option>
+                <option value="1">Priority 1 - Highest</option>
+                <option value="2">Priority 2</option>
+                <option value="3">Priority 3</option>
+                <option value="4">Priority 4</option>
+                <option value="5">Priority 5 - Lowest</option>
+            </select>
+        </div>
+
+        <button type="submit" class="primary-btn">
+            Register Patient
+        </button>
+
+    </form>
+
+</section>
+
+
+<!-- HOSPITALS -->
+
+<section class="section-heading">
+    <h2>Hospital Monitoring</h2>
+</section>
+
+
+<div class="hospital-grid">
+
+    {% for hospital in hospitals %}
+
+        <article class="hospital-card">
+
+            <div class="hospital-heading">
+
+                <div>
+                    <h3>{{ hospital.name }}</h3>
+                    <p>{{ hospital.hospital_id }}</p>
+                </div>
+
+                {% if hospital.available %}
+
+                    <span class="status online">
+                        Online
+                    </span>
+
+                {% else %}
+
+                    <span class="status offline">
+                        Offline
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+
+            {% if hospital.available %}
+
+                <div class="resource-grid">
+
+                    <div class="resource">
+                        <span>Doctors</span>
+                        <strong>
+                            {{ hospital.available_doctors }}
+                            /
+                            {{ hospital.total_doctors }}
+                        </strong>
+                    </div>
+
+                    <div class="resource">
+                        <span>Rooms</span>
+                        <strong>
+                            {{ hospital.available_rooms }}
+                            /
+                            {{ hospital.total_rooms }}
+                        </strong>
+                    </div>
+
+                    <div class="resource">
+                        <span>Waiting</span>
+                        <strong>
+                            {{ hospital.waiting_patients }}
+                        </strong>
+                    </div>
+
+                    <div class="resource">
+                        <span>Total Patients</span>
+                        <strong>
+                            {{ hospital.total_patients }}
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="patient-section">
+
+                    <h4>Patient List</h4>
+
+                    {% if hospital.patients %}
+
+                        <div class="table-wrapper">
+
+                            <table>
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Doctor</th>
+                                        <th>Room</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    {% for patient in hospital.patients %}
+
+                                        <tr>
+
+                                            <td>
+                                                {{ patient.patient_id }}
+                                            </td>
+
+                                            <td>
+                                                {{ patient.name }}
+                                            </td>
+
+                                            <td>
+                                                P{{ patient.priority }}
+                                            </td>
+
+                                            <td>
+                                                <span class="patient-status {{ patient.status|lower }}">
+                                                    {{ patient.status }}
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                {{ patient.doctor_id or '-' }}
+                                            </td>
+
+                                            <td>
+                                                {{ patient.room_id or '-' }}
+                                            </td>
+
+                                            <td>
+
+                                                {% if patient.status == "IN_CONSULTATION" %}
+
+                                                    <form action="{{ url_for('complete_consultation') }}"
+                                                          method="POST">
+
+                                                        <input type="hidden"
+                                                               name="patient_id"
+                                                               value="{{ patient.patient_id }}">
+
+                                                        <button type="submit"
+                                                                class="complete-btn">
+                                                            Complete
+                                                        </button>
+
+                                                    </form>
+
+                                                {% else %}
+
+                                                    <span class="muted">—</span>
+
+                                                {% endif %}
+
+                                            </td>
+
+                                        </tr>
+
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="empty-message">
+                            No patients registered.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    Hospital is currently unavailable.
+                </p>
+
+            {% endif %}
+
+        </article>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- ALLOCATION -->
+
+<section class="panel allocation-panel">
+
+    <div>
+        <h2>Patient Allocation</h2>
+
+        <p>
+            Ask the Coordinator to select the most suitable
+            hospital and allocate its next waiting patient.
+        </p>
+    </div>
+
+    <form action="{{ url_for('allocate_patient') }}"
+          method="POST">
+
+        <button type="submit" class="primary-btn">
+            Allocate Next Patient
+        </button>
+
+    </form>
+
+</section>
+
+{% endblock %}
